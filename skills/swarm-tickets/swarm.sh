@@ -111,11 +111,22 @@ list() {
   echo "Done:"
   git for-each-ref --format='  %(refname:lstrip=3) %(objectname:short)' refs/swarm/done
   echo "Tabs:"
-  rex window ls --json | jq -r '.. | objects | select((.label? // "") | tostring | startswith("swarm ")) | "  \(.label)  \(.window_id // .id)"'
+  tabs || echo "  tabs not checked: rex failed"
   echo "Programs running in a worktree (pid, port, command, folder):"
   programs
   echo "Containers started from a worktree:"
   containers
+}
+
+# Swarm tabs in every Rex session, each with its session's name.
+tabs() {
+  local sessions session windows
+  sessions=$(rex session ls -q) || return 1
+  for session in $sessions; do
+    windows=$(rex window ls -s "$session" --json) || return 1
+    jq -r '(.label // .session_id) as $session | .windows[]? | select((.label // "") | startswith("swarm ")) |
+      "  \(.label)  \(.window_id)  in session \($session)"' <<<"$windows" || return 1
+  done
 }
 
 # Agents, dev servers, watchers and shells, found by the folder they run in.

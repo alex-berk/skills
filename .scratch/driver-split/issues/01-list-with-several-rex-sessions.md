@@ -1,6 +1,6 @@
 # Make `list` work with several Rex sessions open
 
-Status: ready-for-agent
+Status: resolved
 
 Phase: 1, split. Merge this into `main` on its own, because 04 needs it in the live skill.
 
