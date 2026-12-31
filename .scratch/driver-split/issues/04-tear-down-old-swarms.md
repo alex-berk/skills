@@ -1,12 +1,12 @@
-# Tear down the swarms with old names
+# Tear down the old swarms
 
 Status: ready-for-human
 
-Blocked by: 01
+Blocked by: 01, merged into `main`
 
-Phase: 2, new logic. Needed before phase 2 is merged, not before it is built.
+Phase: 1, split. Needed before phase 1 is merged. 02 can be built at the same time.
 
-After phase 2, the skill no longer recognises folders named `swarm-12`, so leftover servers and worktrees of an old
+After phase 1, the skill can't find tabs that were opened before it. After phase 2, it no longer recognises folders named `swarm-12`, so leftover servers and worktrees of an old
 swarm would go unnoticed.
 
 ## Steps

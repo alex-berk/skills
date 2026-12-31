@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-Phase: 1, split
+Phase: 1, split. Merge this into `main` on its own, because 04 needs it in the live skill.
 
 With two Rex sessions open, `swarm.sh list` run from outside Rex stops at "Tabs" with
 `rex window ls --json requires one session`. It exits with 2 and never lists programs or containers,

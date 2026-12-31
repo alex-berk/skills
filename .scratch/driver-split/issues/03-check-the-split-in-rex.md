@@ -2,7 +2,7 @@
 
 Status: ready-for-human
 
-Blocked by: 02
+Blocked by: 02, 04
 
 Phase: 1, split. Phase 2 starts only after this passes.
 
@@ -22,11 +22,11 @@ Phase: 1, split. Phase 2 starts only after this passes.
 - The approval and the change request each arrive as one submitted message, in the right tab.
 - Before teardown, with a second Rex session open, `list` run from outside Rex shows both tabs and reaches
   "Containers".
-- After teardown there are no tabs, worktrees, branches or done marks left.
+- After teardown there are no tabs, worktrees, branches or done marks left. The records in `.git/swarm` stay until 06.
 
 ## Afterwards
 
-Merge phase 1 into `main`. It is live at once, so start a new Claude session and run `/swarm-tickets` with no arguments
+Check that no swarm was started with the old version since 04, then merge phase 1 into `main`. It is live at once, so start a new Claude session and run `/swarm-tickets` with no arguments
 in a project with tickets. It should show the survey.
 
 Not covered: pull requests, a remote, Docker containers, and any other machine or OS.

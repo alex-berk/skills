@@ -18,8 +18,10 @@ Only the structure changes here. Anything that behaves differently afterwards, a
   ticket IDs, instead of `rex` commands.
 - `swarm.sh list` shows the recorded tickets whose tab is still open, instead of matching on tab names. It no longer
   shows the session. If the driver can't check, it still prints "tabs not checked" and carries on.
+- `swarm.sh forget` deletes the done marks and prompt files as today, but leaves the records. Otherwise a ticket in
+  review would lose its tab ID. In 06 it refuses in that case and deletes the records too.
 - A test script and a fake driver in the repo cover today's behaviour: `open`, waiting for a blocker, `done`, `list`,
-  `read`, `send` and `close`.
+  `read`, `send`, `close` and `forget`.
 
 ## Out of scope
 
@@ -34,10 +36,12 @@ These stay exactly as they are until phase 2: the tab name `swarm 12 Dismiss fai
 - From outside Rex with several sessions open, `rex window new` fails with "session target default is ambiguous".
   `open` shows that error. That is intended.
 - The tests also need a fake `claude` on the `PATH`, because `start` runs it.
-- Tabs opened before this change have no record, so `read`, `send` and `close` can't find them.
+- Tabs opened before this change have no record, so `list`, `read`, `send` and `close` can't find them. That is why 04
+  comes before the merge.
 
 ## How to check it
 
 - The test script passes, without Rex running.
+- With a ticket in review, run `forget`. `read` still shows that ticket's tab.
 - `grep -nw rex SKILL.md swarm.sh` finds no `rex` command, only the driver's path.
 - The real check is 03.

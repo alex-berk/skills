@@ -13,7 +13,7 @@ Phase: 2, new logic
 - **The waiting tab** stops with an error if either file is gone. It checks after the wait for blockers and before
   it creates the worktree.
 - **`forget`** refuses while any recorded tab or worktree exists, and names those tickets. It also refuses if the driver
-  can't list the tabs.
+  can't list the tabs. When it does run, it deletes the records too, which 02 left in place.
 - **`send`** refuses text with a line break. `SKILL.md` says to put the user's words on one line.
 - **Teardown step 4** in `SKILL.md` runs `forget` once no ticket in the swarm has a tab or worktree left.
 

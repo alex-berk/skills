@@ -88,14 +88,14 @@ How they are used and deleted:
 
 The work has two phases, so that a problem in the split can’t hide behind a change in the rules.
 
-1. **Split.** Rex commands move into the driver, and `SKILL.md` calls `swarm.sh read`, `send` and `close`. The record holds only the tab ID. Names, worktree folders, `open`, `done`, `forget` and `start` behave as before. The one visible fix is that `list` works with several Rex sessions open.
+1. **Split.** Rex commands move into the driver, and `SKILL.md` calls `swarm.sh read`, `send` and `close`. The record holds only the tab ID. Names, worktree folders, `open`, `done` and `start` behave as before, and so does `forget`, except that it leaves the records alone. The one visible fix is that `list` works with several Rex sessions open.
 2. **New logic.** Naming by title, the full record, the new refusals, and `prepare` and `launch`.
 
-Phase 2 starts only after a real Rex swarm has passed on phase 1.
+The order is 01, merge, 02 and 04, 03, merge, 05, 06, 07, 08, merge. The `list` fix (01) is merged on its own, because tearing down the old swarms (04) needs it in the live skill. Phase 2 starts only after a real Rex swarm has passed on phase 1 (03).
 
 ## Checks
 
-1. The core tests run in a throwaway repo with the fake driver. After phase 1 they cover today’s behaviour: blockers, `done`, `list`, `read`, `send` and `close`. Phase 2 adds:
+1. The core tests run in a throwaway repo with the fake driver. After phase 1 they cover today’s behaviour: blockers, `done`, `list`, `read`, `send`, `close` and `forget`. Phase 2 adds:
    - naming
    - `prepare` and `launch` run separately
    - opening the same ticket twice
@@ -103,7 +103,7 @@ Phase 2 starts only after a real Rex swarm has passed on phase 1.
    - `forget` refusing, both for a leftover ticket and when the tabs can’t be listed
    - line breaks in `send`
 2. At the end of each phase, run a real Rex swarm of two dummy tickets, one blocked by the other, through approval and teardown. The fake driver can’t cover this. Start it from the branch’s worktree with `claude --plugin-dir`, so the live skill isn’t touched.
-3. Tear down every old swarm, in every project, before phase 2 reaches the `main` checkout. The live skill is a link to that folder, so the new version is live as soon as it is merged there. It won’t recognise the old `swarm-` names. Phase 1 still does.
+3. Tear down every old swarm, in every project, before phase 1 reaches the `main` checkout, and check again before phase 2 does. The live skill is a link to that folder, so the new version is live as soon as it is merged there. Phase 1 can’t find tabs that were opened before it, and phase 2 won’t recognise the old `swarm-` names either.
 
 The fake driver needs a way in, so `swarm.sh` reads an optional `SWARM_DRIVER` setting with the path to a driver script, and uses its own `drivers/rex.sh` when it isn’t set.
 
