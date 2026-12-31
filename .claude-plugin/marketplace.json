@@ -1,0 +1,12 @@
+{
+  "name": "alex-berk",
+  "description": "Alex Berk's skills for Claude Code.",
+  "owner": { "name": "Alex Berk", "url": "https://github.com/alex-berk" },
+  "plugins": [
+    {
+      "name": "alex",
+      "source": "./",
+      "description": "Skills for running coding agents, starting with swarms of parallel tickets."
+    }
+  ]
+}
