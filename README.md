@@ -1,11 +1,11 @@
-# Claude skills
+# Skills
 
 A Claude Code plugin.
 
 ## Install
 
 ```sh
-claude plugin marketplace add alex-berk/claude-skills
+claude plugin marketplace add alex-berk/skills
 claude plugin install alex@alex-berk
 ```
 
