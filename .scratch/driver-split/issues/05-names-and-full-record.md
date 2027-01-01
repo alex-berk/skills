@@ -1,6 +1,6 @@
 # Name tabs and worktrees by ticket ID and title
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 03
 

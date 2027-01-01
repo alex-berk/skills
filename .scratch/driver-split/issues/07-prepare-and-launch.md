@@ -1,6 +1,6 @@
 # Split `start` into `prepare` and `launch`
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 06
 

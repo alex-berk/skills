@@ -1,6 +1,7 @@
 #!/bin/bash
 # A driver for the tests. Each tab is a folder in $FAKE_TABS with its title, its output and what was typed.
 # While $FAKE_TABS/broken exists, every command fails.
+# While $FAKE_TABS/open-late exists, open reports a failure after a moment, although the tab is open.
 set -euo pipefail
 
 command=$1
@@ -16,6 +17,7 @@ if [ "$command" = open ]; then
   cd "$dir"
   "$@" >"$FAKE_TABS/$id/output" 2>&1 </dev/null &
   echo $! >"$FAKE_TABS/$id/pid"
+  [ ! -e "$FAKE_TABS/open-late" ] || { /bin/sleep 0.5; echo "fake driver: timed out" >&2; exit 7; }
   echo "$id"
   exit
 fi
