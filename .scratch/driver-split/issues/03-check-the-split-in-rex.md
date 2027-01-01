@@ -10,9 +10,9 @@ Phase: 1, split. Phase 2 starts only after this passes.
 
 1. Make a throwaway git repo with two small tickets, 02 blocked by 01. It needs no remote.
 2. In a Rex tab in that repo, run `claude --plugin-dir <worktree of the branch>` and then
-   `/alex:swarm-tickets 01 02`. This leaves the live `/swarm-tickets` alone.
+   `/alex-berk:swarm-tickets 01 02`. This leaves the live `/swarm-tickets` alone.
 3. Approve 01 from the main window, and ask for one change on 02 before approving it.
-4. Run `/alex:swarm-tickets teardown`.
+4. Run `/alex-berk:swarm-tickets teardown`.
 
 ## How to check it
 
