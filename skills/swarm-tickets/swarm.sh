@@ -3,6 +3,9 @@
 #   open --id ID --title TITLE --branch BRANCH [--after ID,ID] [--latin-title TITLE] < prompt
 #               --latin-title: the title in English letters, for the folder name. open says when it needs it.
 #               Refuses while the ticket still has a tab or worktree.
+#   start ID    prepare, then launch. This is what the ticket's tab runs.
+#   prepare ID  wait for the ticket's blockers, then create its worktree
+#   launch ID   run claude with the ticket's prompt in its worktree
 #   done ID     mark a merged ticket as done, which starts the ones waiting for it
 #   list        show the swarm's worktrees, done marks, tabs, programs and containers
 #   read ID     print the recent text of the ticket's tab
@@ -11,7 +14,7 @@
 #   forget      delete all done marks, prompts and records. Refuses while a ticket still has a tab or worktree.
 # A done mark is a local git ref, refs/swarm/done/ID. Git doesn't push it.
 # A ticket's worktree is .claude/worktrees/ID-TITLE, with the title in lowercase English letters and hyphens.
-# A ticket's record is .git/swarm/ID.record. It holds the path of its worktree and the ID of its tab.
+# A ticket's record is .git/swarm/ID.record. It holds its worktree, branch, base, blockers and tab ID.
 # The tabs are controlled by drivers/rex.sh, or by the script whose full path is in SWARM_DRIVER.
 set -euo pipefail
 
@@ -150,8 +153,8 @@ TEXT
     cat
   } >"$state/$id.md"
 
-  echo "worktree=$worktree" >"$state/$id.record"
-  tab=$("$driver" open "$id $title" "$repo" -- "$here/swarm.sh" start "$id" "$branch" "$base" "$after") || {
+  printf '%s\n' "worktree=$worktree" "branch=$branch" "base=$base" "after=$after" >"$state/$id.record"
+  tab=$("$driver" open "$id $title" "$repo" -- "$here/swarm.sh" start "$id") || {
     code=$?
     rm -f "$state/$id.md" "$state/$id.record" # a tab that opened anyway stops without them
     exit "$code"
@@ -168,31 +171,42 @@ tab_of() {
   echo "$tab"
 }
 
-# The tab can open although the driver reported a failure. open then deletes the ticket's files.
+# For prepare and launch. The tab can open although the driver reported a failure. open then deletes both files.
 check_files() {
+  check_id "$1"
   [ -e "$state/$1.md" ] && [ -e "$state/$1.record" ] ||
     fail "ticket $1 isn't open: its prompt or record is gone, so nothing was started. Close this tab and open the ticket again."
 }
 
-# Runs inside the ticket's tab.
-start() {
-  local id=$1 branch=$2 base=$3 after=$4 blocker worktree
+prepare() {
+  local id=$1 worktree branch base blocker
   check_files "$id"
   # open adds the tab ID once the driver has succeeded. Before that, it can still fail.
   until [ -n "$(field "$id" tab)" ]; do
     sleep 1
     check_files "$id"
   done
-  for blocker in ${after//,/ }; do
+  worktree=$(field "$id" worktree)
+  branch=$(field "$id" branch)
+  base=$(field "$id" base)
+  [ -n "$worktree" ] && [ -n "$branch" ] && [ -n "$base" ] ||
+    fail "an older version opened ticket $id, so its branch isn't known. Close its tab and open it again."
+  for blocker in $(field "$id" after | tr , ' '); do
     is_done "$blocker" ||
       echo "Ticket $id is waiting for ticket $blocker to be approved and merged. Ctrl-C stops waiting."
     until is_done "$blocker"; do sleep 15; done
   done
   if [[ $base == origin/* ]]; then git fetch origin; fi
   check_files "$id"
-  worktree=$(field "$id" worktree)
-  [ -n "$worktree" ] || fail "ticket $id has no recorded worktree"
   git worktree add --no-track -b "$branch" "$worktree" "$base"
+}
+
+launch() {
+  local id=$1 worktree
+  check_files "$id"
+  worktree=$(field "$id" worktree)
+  [ -n "$worktree" ] || fail "an older version opened ticket $id, so its worktree isn't known"
+  [ -d "$worktree" ] || fail "ticket $id has no worktree. Run prepare first."
   cd "$worktree"
   exec claude "$(cat "$state/$id.md")"
 }
@@ -314,12 +328,14 @@ command=${1:-}
 [ $# -eq 0 ] || shift
 case $command in
   open) open_tab "$@" ;;
-  start) start "$@" ;;
+  start) [ $# -eq 1 ] || fail "usage: swarm.sh start ID"; prepare "$1"; launch "$1" ;;
+  prepare) [ $# -eq 1 ] || fail "usage: swarm.sh prepare ID"; prepare "$1" ;;
+  launch) [ $# -eq 1 ] || fail "usage: swarm.sh launch ID"; launch "$1" ;;
   done) [ $# -eq 1 ] || fail "usage: swarm.sh done ID"; mark_done "$1" ;;
   list) list ;;
   read) [ $# -eq 1 ] || fail "usage: swarm.sh read ID"; tab=$(tab_of "$1"); "$driver" read "$tab" ;;
   send) [ $# -eq 2 ] || fail "usage: swarm.sh send ID TEXT"; send "$@" ;;
   close) [ $# -eq 1 ] || fail "usage: swarm.sh close ID"; tab=$(tab_of "$1"); "$driver" close "$tab" ;;
   forget) forget ;;
-  *) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 1 ;;
+  *) sed -n '2,18p' "$here/swarm.sh"; exit 1 ;;
 esac

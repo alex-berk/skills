@@ -230,6 +230,15 @@ lacks "tab="
 run cat .git/swarm/12.record
 has "tab=tab 1"
 
+test_case "an unknown command prints this script's own help, also when run by a relative path"
+git worktree add -q "$dir/tree" -b tree
+cp "$swarm" "$dir/tree/swarm.sh"
+cd "$dir/tree" || exit 1
+refuses ./swarm.sh bogus
+has "prepare ID"
+has "SWARM_DRIVER."
+lacks "set -euo"
+
 test_case "open fails with the driver's error and exit code"
 touch "$FAKE_TABS/broken"
 open_ticket 12
@@ -373,6 +382,70 @@ refuses "$swarm" send 12
 has "usage: "
 refuses "$swarm" send 12 two words
 has "usage: "
+
+test_case "prepare makes the worktree, and launch runs claude in it"
+# This driver's tab runs nothing, so the steps can be run by hand.
+printf '#!/bin/bash\necho "$@" >"$FAKE_TABS/args"\necho "tab 1"\n' >"$dir/driver"
+chmod +x "$dir/driver"
+SWARM_DRIVER=$dir/driver
+open_ticket 12
+run cat "$FAKE_TABS/args"
+[[ $out == *"/swarm.sh start 12" ]] || bad "the tab doesn't run just 'start 12'"
+run cat .git/swarm/12.record
+equals "worktree=.claude/worktrees/12-title-12
+branch=feat/12
+base=main
+after=
+tab=tab 1"
+refuses "$swarm" launch 12
+has "ticket 12 has no worktree"
+lacks "claude in"
+ok "$swarm" prepare 12
+lacks "claude in"
+run git -C .claude/worktrees/12-title-12 branch --show-current
+equals "feat/12"
+ok "$swarm" launch 12
+equals "claude in $repo/.claude/worktrees/12-title-12
+$(cat .git/swarm/12.md)"
+git worktree remove .claude/worktrees/12-title-12
+git branch -q -D feat/12
+ok "$swarm" start 12
+has "claude in $repo/.claude/worktrees/12-title-12
+$(cat .git/swarm/12.md)"
+
+test_case "prepare waits for every blocker in the record"
+printf '#!/bin/bash\necho "tab 1"\n' >"$dir/driver"
+chmod +x "$dir/driver"
+SWARM_DRIVER=$dir/driver
+mkdir .git/swarm
+touch .git/swarm/07.md .git/swarm/08.md
+open_ticket 12 --after 07,08
+git update-ref refs/swarm/done/07 main
+"$swarm" prepare 12 >"$dir/output" 2>&1 &
+prepared=$!
+/bin/sleep 1
+run cat "$dir/output"
+equals "Ticket 12 is waiting for ticket 08 to be approved and merged. Ctrl-C stops waiting."
+check [ ! -e .claude/worktrees ]
+git update-ref refs/swarm/done/08 main
+check wait "$prepared"
+check [ -d .claude/worktrees/12-title-12 ]
+
+test_case "prepare, launch and start refuse a ticket they can't run, and wrong arguments"
+mkdir .git/swarm
+echo "tab=tab 1" >.git/swarm/13.record
+echo "prompt" >.git/swarm/13.md
+for command in prepare launch start; do
+  refuses "$swarm" "$command" 12
+  has "ticket 12 isn't open"
+  refuses "$swarm" "$command" 13
+  has "an older version opened ticket 13"
+  refuses "$swarm" "$command" ../12
+  has "not a usable ticket id"
+  refuses "$swarm" "$command" 12 feat/12
+  has "usage: "
+done
+check [ ! -e .claude ]
 
 test_case "send refuses a line break"
 open_ticket 12
