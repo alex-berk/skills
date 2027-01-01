@@ -58,7 +58,17 @@ Recommend which tickets to swarm. Done when every unfinished ticket is in a list
    ```
 
    `--after` takes the ids of blockers in this swarm, separated by commas. Leave it out if there are none. The prompt names the ticket, the project's checks, how a finished ticket is marked, and anything this agent must know about the others. The script adds the rest.
-4. Read each tab with `swarm.sh read 12`. Done when every unblocked tab shows a working agent and every other tab says what it is waiting for. Report both, and tell the user that they can approve each ticket in its own tab or here.
+4. Start one wait per ticket, each as its own background command in this repo. Do this after `open`, which deletes an old done mark:
+
+   ```sh
+   until git rev-parse -q --verify refs/swarm/done/12 >/dev/null; do sleep 15; done
+   ```
+
+   You are woken when it ends, so leave it running and stay available to the user. Then follow **After a ticket is done**.
+5. Read each tab with `swarm.sh read 12`. Done when every ticket has a wait, every unblocked tab shows a working agent and every other tab says what it is waiting for. Report the tabs, and tell the user:
+   - They can approve each ticket in its own tab or here.
+   - Approving a ticket also closes its tab and removes its worktree and branch, so questions for its agent come first.
+   - This works while this window stays open. After closing or restarting it, they run `/swarm-tickets teardown`.
 
 ## Review from here
 
@@ -73,6 +83,15 @@ The user can approve a ticket or ask for changes in this window, and you pass it
 
    For changes, send `From the user in the main window: ` and their words instead.
 3. Read the tab again. Done when the agent has started on it. Report the merge once the agent confirms it, not before.
+
+## After a ticket is done
+
+A wait that ends means that this ticket is approved and merged, wherever the user approved it. Tear down that ticket only, without asking for another approval:
+
+1. Read its tab with `swarm.sh read 12` until the agent is idle. It sets the done mark before it writes its last message, so the mark alone doesn't mean that it is finished.
+2. Show the user the agent's last message. Closing the tab ends the session, so this is their last view of it.
+3. Follow steps 1 and 2 of **Teardown** for this ticket. If a condition doesn't hold, leave the ticket as it is, and tell the user exactly why, such as the names of the uncommitted files, and that `/swarm-tickets teardown` removes it once that is settled.
+4. Report what was stopped and removed. Keep the done marks, because waiting tickets need them. Once every ticket of the swarm is torn down, finish with steps 4 and 5 of **Teardown**.
 
 ## Teardown
 

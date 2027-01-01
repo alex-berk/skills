@@ -1,6 +1,6 @@
 # Tear down a ticket once it is approved and merged
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: nothing
 

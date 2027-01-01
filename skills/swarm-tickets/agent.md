@@ -13,7 +13,7 @@ You build one ticket. Other agents build other tickets at the same time, in sibl
 
 1. Push your branch and open a pull request. Give it no label that deploys or releases, unless the user asked for that. If the project has no remote with pull requests, skip this step.
 2. In this tab, show what changed, how to verify it and how it can fail, what wasn't tested, and your questions. Put the same summary in the pull request. Without one, append it to the ticket.
-3. End with: `Ticket <id> is ready for review. Say "approved" here or in the main window to merge it and start the tickets waiting for it.` Then stop and wait.
+3. End with: `Ticket <id> is ready for review. Say "approved" here or in the main window to merge it and start the tickets waiting for it. The main window then closes this tab and removes its worktree and branch, so ask me any questions first.` Then stop and wait.
 
 If the user asks for changes, make them and hand over again.
 
