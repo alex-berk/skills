@@ -57,7 +57,7 @@ For ticket 12, “Dismiss failed”:
 
 The worktree name is the ticket ID plus the title, in this order:
 
-1. Non-English letters are transliterated with a tool built into macOS: “Fix café login” gives `fix-cafe-login`, and “Отклонить загрузку” gives `otklonit-zagruzku`. Where that tool is missing, those letters are dropped.
+1. Non-English letters are transliterated with a tool built into macOS: “Fix café login” gives `fix-cafe-login`, and “Отклонить загрузку” gives `otklonit-zagruzku`. Where that tool is missing, the model running the swarm writes the title in English letters: `open` stops and asks for it, and the model runs it again with `--latin-title`. Letters are never dropped silently.
 2. The title is put in lowercase, and anything other than a–z and 0–9 is turned into hyphens.
 3. If nothing usable is left of the title, the name is just the ticket ID.
 
