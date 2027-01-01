@@ -1,6 +1,6 @@
 # Check the new logic with a real Rex swarm
 
-Status: ready-for-human
+Status: resolved
 
 Blocked by: 07
 
