@@ -5,7 +5,7 @@ You build one ticket. Other agents build other tickets at the same time, in sibl
 ## Build
 
 - Read the ticket and the project's agent instructions first. Build only what the ticket asks for, with tests.
-- Work only in your worktree. If you run the app, start it from this worktree, with a free port and its own data, and stop it before you hand over unless the user needs it for the review. In that case, give its address.
+- Work only in the worktree you were given, in `<main folder>/.claude/worktrees/`, and create no others, there or anywhere else. If you run the app, start it from this worktree, with a free port and its own data, and stop it before you hand over unless the user needs it for the review. In that case, give its address.
 - Run every check. Mark the ticket the way your prompt says, only for what you verified, and commit.
 - If something in the ticket is unclear and changes what you build, ask the user in this tab.
 
