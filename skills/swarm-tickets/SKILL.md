@@ -58,6 +58,8 @@ Recommend which tickets to swarm. Done when every unfinished ticket is in a list
    ```
 
    `--after` takes the ids of blockers in this swarm, separated by commas. Leave it out if there are none. The prompt names the ticket, the project's checks, how a finished ticket is marked, and anything this agent must know about the others. The script adds the rest.
+
+   The tab is named `12 Dismiss failed` and the worktree `.claude/worktrees/12-dismiss-failed`. If `open` stops and asks for `--latin-title`, run it again with the same options and prompt, plus `--latin-title` and the title written in English letters by you: transliterate it, don't translate it. Only the folder name uses it.
 4. Start one wait per ticket, each as its own background command in this repo. Do this after `open`, which deletes an old done mark:
 
    ```sh
