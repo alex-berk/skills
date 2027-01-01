@@ -1,6 +1,6 @@
 # Keep the swarm inside the current repo
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: nothing
 
