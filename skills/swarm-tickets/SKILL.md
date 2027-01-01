@@ -52,28 +52,28 @@ Recommend which tickets to swarm. Done when every unfinished ticket is in a list
    ```
 
    `--after` takes the ids of blockers in this swarm, separated by commas. Leave it out if there are none. The prompt names the ticket, the project's checks, how a finished ticket is marked, and anything this agent must know about the others. The script adds the rest.
-4. Capture each tab with `rex capture -b <block> --trim`. Done when every unblocked tab shows a working agent and every other tab says what it is waiting for. Report both, and tell the user that they can approve each ticket in its own tab or here.
+4. Read each tab with `swarm.sh read 12`. Done when every unblocked tab shows a working agent and every other tab says what it is waiting for. Report both, and tell the user that they can approve each ticket in its own tab or here.
 
 ## Review from here
 
 The user can approve a ticket or ask for changes in this window, and you pass it on. Approve only when the user's own message here clearly approves that ticket. "Approved" without an id is clear only if exactly one ticket is ready for review; otherwise ask which. Finished work, passing checks or your own opinion are never approval.
 
-1. Capture the ticket's tab. The agent must have said it is ready for review, be idle, and have an empty input line. If the user hasn't seen its summary, show it with the approval question. If the input line has a draft, ask the user, because your text would be added to it.
-2. Type one line into the tab, then press Return:
+1. Read the ticket's tab with `swarm.sh read 12`. The agent must have said it is ready for review, be idle, and have an empty input line. If the user hasn't seen its summary, show it with the approval question. If the input line has a draft, ask the user, because your text would be added to it.
+2. Type one line into the tab. This also presses Return:
 
    ```sh
-   rex send -b <block> 'Approved by the user in the main window: ticket 12' && rex send-key -b <block> enter
+   <this skill's folder>/swarm.sh send 12 'Approved by the user in the main window: ticket 12'
    ```
 
    For changes, send `From the user in the main window: ` and their words instead.
-3. Capture the tab again. Done when the agent has started on it. Report the merge once the agent confirms it, not before.
+3. Read the tab again. Done when the agent has started on it. Report the merge once the agent confirms it, not before.
 
 ## Teardown
 
 1. Run `swarm.sh list`, then check every ticket: its tab, its agent's session, its pull request and checks, and whether its branch is merged into the freshly fetched base. Pull requests also show tickets whose tab is already closed. The list also shows programs and containers left running from a worktree, such as dev servers and test browsers. It finds them by folder, so also read the agent's tab for anything it started elsewhere.
 2. Tear down a ticket only if all of these hold: its branch is merged, its worktree has no uncommitted files, its ignored files are only caches and dependencies, and its agent is idle with nothing left to ask. For those, in this order:
    1. Stop what the agent started: containers with `docker compose down` in the worktree, or `docker rm -f` for one started with `docker run`. Then servers and other programs, by process id. Keep Docker volumes and report them. If the user may have started something, such as an editor or their own shell, ask first.
-   2. Close the tab, which ends the agent's session.
+   2. Close the tab with `swarm.sh close 12`, which ends the agent's session.
    3. Run `swarm.sh list` again. Go on only when nothing is left running for this ticket. A server can outlive its tab.
    4. Remove the worktree, and delete the branch locally with `git branch -d` and on the remote.
 3. Leave every other ticket as it is, and say what it is waiting for.
