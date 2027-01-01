@@ -1,6 +1,6 @@
 # Tear down the old swarms
 
-Status: ready-for-human
+Status: resolved
 
 Blocked by: 01, merged into `main`
 
