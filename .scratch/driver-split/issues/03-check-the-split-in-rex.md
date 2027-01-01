@@ -1,6 +1,6 @@
 # Check the split with a real Rex swarm
 
-Status: ready-for-human
+Status: resolved
 
 Blocked by: 02, 04
 
