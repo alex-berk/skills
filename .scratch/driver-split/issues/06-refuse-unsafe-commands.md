@@ -1,6 +1,6 @@
 # Refuse commands that would lose track of a ticket
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 05
 

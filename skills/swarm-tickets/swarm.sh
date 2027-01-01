@@ -2,12 +2,13 @@
 # Opens the tabs of a swarm and starts each agent once its blockers are done.
 #   open --id ID --title TITLE --branch BRANCH [--after ID,ID] [--latin-title TITLE] < prompt
 #               --latin-title: the title in English letters, for the folder name. open says when it needs it.
+#               Refuses while the ticket still has a tab or worktree.
 #   done ID     mark a merged ticket as done, which starts the ones waiting for it
 #   list        show the swarm's worktrees, done marks, tabs, programs and containers
 #   read ID     print the recent text of the ticket's tab
-#   send ID TEXT  type the text into the ticket's tab and press Return
+#   send ID TEXT  type the text, on one line, into the ticket's tab and press Return
 #   close ID    close the ticket's tab, which ends its agent's session
-#   forget      delete all done marks and prompts. The records of the tabs stay.
+#   forget      delete all done marks, prompts and records. Refuses while a ticket still has a tab or worktree.
 # A done mark is a local git ref, refs/swarm/done/ID. Git doesn't push it.
 # A ticket's worktree is .claude/worktrees/ID-TITLE, with the title in lowercase English letters and hyphens.
 # A ticket's record is .git/swarm/ID.record. It holds the path of its worktree and the ID of its tab.
@@ -51,6 +52,22 @@ recorded_ids() {
   done
 }
 
+# has_open_tab ID OPEN_TABS
+has_open_tab() {
+  local tab
+  tab=$(field "$1" tab)
+  [ -n "$tab" ] && grep -qxF -- "$tab" <<<"$2"
+}
+
+# left_of ID OPEN_TABS: what still exists of a recorded ticket. Empty if nothing does.
+left_of() {
+  local left="" worktree
+  if has_open_tab "$1" "$2"; then left="its tab"; fi
+  worktree=$(field "$1" worktree)
+  if [ -n "$worktree" ] && [ -e "$worktree" ]; then left+="${left:+ and }$worktree"; fi
+  echo "$left"
+}
+
 has_non_ascii() { [ -n "$(printf %s "$1" | LC_ALL=C tr -d '\000-\177')" ]; }
 
 # Fails without macOS's osascript, and when letters are left that it can't write in English ones.
@@ -78,7 +95,7 @@ worktree_path() {
 }
 
 open_tab() {
-  local id="" title="" branch="" after="" latin="" base blocker other worktree tab
+  local id="" title="" branch="" after="" latin="" base blocker other worktree tab open_tabs left code
   while [ $# -gt 0 ]; do
     [ $# -ge 2 ] || fail "$1 needs a value"
     case $1 in
@@ -94,6 +111,12 @@ open_tab() {
   check_id "$id"
   [ -n "$title" ] || fail "--title is missing"
   git check-ref-format --branch "$branch" >/dev/null || fail "not a branch name: '$branch'"
+  if [ -e "$state/$id.record" ]; then
+    open_tabs=$("$driver" list) || fail "can't check whether ticket $id still has a tab, so nothing was changed"
+    left=$(left_of "$id" "$open_tabs")
+    [ -z "$left" ] ||
+      fail "ticket $id still has $left. If it is only waiting, close its tab before you open it again. Otherwise tear it down first."
+  fi
   ! git show-ref -q --verify "refs/heads/$branch" || fail "branch $branch already exists"
   worktree=$(worktree_path "$id" "$title" "$latin")
   [ ! -e "$worktree" ] || fail "the folder $worktree already exists"
@@ -128,7 +151,11 @@ TEXT
   } >"$state/$id.md"
 
   echo "worktree=$worktree" >"$state/$id.record"
-  tab=$("$driver" open "$id $title" "$repo" -- "$here/swarm.sh" start "$id" "$branch" "$base" "$after")
+  tab=$("$driver" open "$id $title" "$repo" -- "$here/swarm.sh" start "$id" "$branch" "$base" "$after") || {
+    code=$?
+    rm -f "$state/$id.md" "$state/$id.record" # a tab that opened anyway stops without them
+    exit "$code"
+  }
   echo "tab=$tab" >>"$state/$id.record"
   echo "Ticket $id is open in its own tab."
 }
@@ -141,15 +168,28 @@ tab_of() {
   echo "$tab"
 }
 
+# The tab can open although the driver reported a failure. open then deletes the ticket's files.
+check_files() {
+  [ -e "$state/$1.md" ] && [ -e "$state/$1.record" ] ||
+    fail "ticket $1 isn't open: its prompt or record is gone, so nothing was started. Close this tab and open the ticket again."
+}
+
 # Runs inside the ticket's tab.
 start() {
   local id=$1 branch=$2 base=$3 after=$4 blocker worktree
+  check_files "$id"
+  # open adds the tab ID once the driver has succeeded. Before that, it can still fail.
+  until [ -n "$(field "$id" tab)" ]; do
+    sleep 1
+    check_files "$id"
+  done
   for blocker in ${after//,/ }; do
     is_done "$blocker" ||
       echo "Ticket $id is waiting for ticket $blocker to be approved and merged. Ctrl-C stops waiting."
     until is_done "$blocker"; do sleep 15; done
   done
   if [[ $base == origin/* ]]; then git fetch origin; fi
+  check_files "$id"
   worktree=$(field "$id" worktree)
   [ -n "$worktree" ] || fail "ticket $id has no recorded worktree"
   git worktree add --no-track -b "$branch" "$worktree" "$base"
@@ -204,11 +244,10 @@ list_worktrees() {
 
 # The recorded tickets whose tab is still open.
 tabs() {
-  local open_tabs id tab
+  local open_tabs id
   open_tabs=$("$driver" list) || return 1
   for id in $(recorded_ids); do
-    tab=$(field "$id" tab)
-    if [ -n "$tab" ] && grep -qxF -- "$tab" <<<"$open_tabs"; then echo "  $id  $tab"; fi
+    if has_open_tab "$id" "$open_tabs"; then echo "  $id  $(field "$id" tab)"; fi
   done
 }
 
@@ -250,9 +289,25 @@ containers() {
     swarm_awk '{gsub(",", "/,", $4)} in_swarm($3) || in_swarm($4) {print "  " $1 "  " $2 "  " $3}' -F'\t'
 }
 
+# Types one line into the ticket's tab. A line break could submit the first part early.
+send() {
+  local tab
+  [[ $2 != *[$'\n\r']* ]] || fail "the text has a line break. Put it on one line."
+  tab=$(tab_of "$1")
+  "$driver" send "$tab" "$2"
+}
+
 forget() {
+  local open_tabs id left all=""
+  open_tabs=$("$driver" list) || fail "can't check which tabs are open, so nothing was deleted"
+  for id in $(recorded_ids); do
+    left=$(left_of "$id" "$open_tabs")
+    [ -z "$left" ] || all+=$'\n'"  ticket $id still has $left"
+  done
+  [ -z "$all" ] || fail "nothing was deleted, because these tickets aren't torn down:$all"
   git for-each-ref --format='delete %(refname)' refs/swarm/done | git update-ref --stdin
-  rm -f "$state"/*.md
+  rm -f "$state"/*.md "$state"/*.record
+  rmdir "$state" 2>/dev/null || true # gone already, or something else is in it
 }
 
 command=${1:-}
@@ -263,8 +318,8 @@ case $command in
   done) [ $# -eq 1 ] || fail "usage: swarm.sh done ID"; mark_done "$1" ;;
   list) list ;;
   read) [ $# -eq 1 ] || fail "usage: swarm.sh read ID"; tab=$(tab_of "$1"); "$driver" read "$tab" ;;
-  send) [ $# -eq 2 ] || fail "usage: swarm.sh send ID TEXT"; tab=$(tab_of "$1"); "$driver" send "$tab" "$2" ;;
+  send) [ $# -eq 2 ] || fail "usage: swarm.sh send ID TEXT"; send "$@" ;;
   close) [ $# -eq 1 ] || fail "usage: swarm.sh close ID"; tab=$(tab_of "$1"); "$driver" close "$tab" ;;
   forget) forget ;;
-  *) sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 1 ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 1 ;;
 esac

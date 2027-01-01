@@ -60,6 +60,8 @@ Recommend which tickets to swarm. Done when every unfinished ticket is in a list
    `--after` takes the ids of blockers in this swarm, separated by commas. Leave it out if there are none. The prompt names the ticket, the project's checks, how a finished ticket is marked, and anything this agent must know about the others. The script adds the rest.
 
    The tab is named `12 Dismiss failed` and the worktree `.claude/worktrees/12-dismiss-failed`. If `open` stops and asks for `--latin-title`, run it again with the same options and prompt, plus `--latin-title` and the title written in English letters by you: transliterate it, don't translate it. Only the folder name uses it.
+
+   `open` refuses a ticket that still has a tab or worktree. To retry one that is only waiting, run `swarm.sh close 12` first. If `open` fails because the tab couldn't be opened, run it again: a tab that appeared anyway stops by itself, and the user can close it.
 4. Start one wait per ticket, each as its own background command in this repo. Do this after `open`, which deletes an old done mark:
 
    ```sh
@@ -83,7 +85,7 @@ The user can approve a ticket or ask for changes in this window, and you pass it
    <this skill's folder>/swarm.sh send 12 'Approved by the user in the main window: ticket 12'
    ```
 
-   For changes, send `From the user in the main window: ` and their words instead.
+   For changes, send `From the user in the main window: ` and their words instead, all on one line: `send` refuses line breaks.
 3. Read the tab again. Done when the agent has started on it. Report the merge once the agent confirms it, not before.
 
 ## After a ticket is done
@@ -93,7 +95,7 @@ A wait that ends means that this ticket is approved and merged, wherever the use
 1. Read its tab with `swarm.sh read 12` until the agent is idle. It sets the done mark before it writes its last message, so the mark alone doesn't mean that it is finished.
 2. Show the user the agent's last message. Closing the tab ends the session, so this is their last view of it.
 3. Follow steps 1 and 2 of **Teardown** for this ticket. If a condition doesn't hold, leave the ticket as it is, and tell the user exactly why, such as the names of the uncommitted files, and that `/swarm-tickets teardown` removes it once that is settled.
-4. Report what was stopped and removed. Keep the done marks, because waiting tickets need them. Once every ticket of the swarm is torn down, finish with steps 4 and 5 of **Teardown**.
+4. Report what was stopped and removed. Keep the done marks, because waiting tickets need them. Once no ticket in the swarm has a tab or worktree left, finish with steps 4 and 5 of **Teardown**.
 
 ## Teardown
 
@@ -104,5 +106,5 @@ A wait that ends means that this ticket is approved and merged, wherever the use
    3. Run `swarm.sh list` again. Go on only when nothing is left running for this ticket. A server can outlive its tab.
    4. Remove the worktree, and delete the branch locally with `git branch -d` and on the remote.
 3. Leave every other ticket as it is, and say what it is waiting for.
-4. Once no swarm tab is left waiting, run `swarm.sh forget`, which deletes the swarm's done marks. If the main folder is clean and on the base branch, fast-forward it.
+4. Once no ticket in the swarm has a tab or worktree left, run `swarm.sh forget`, which deletes the swarm's done marks, prompts and records. If it refuses, it names the tickets that aren't torn down: leave those as in step 3. If the main folder is clean and on the base branch, fast-forward it.
 5. Report per ticket: merged or not, checks, what was stopped and removed, the agent's questions, what wasn't tested, and whether it is deployed. Teardown never deploys.

@@ -374,28 +374,138 @@ has "usage: "
 refuses "$swarm" send 12 two words
 has "usage: "
 
-test_case "opening a ticket again records the new tab"
+test_case "send refuses a line break"
+open_ticket 12
+wait_for 12 "Prompt of 12"
+for text in $'one\ntwo' $'one\rtwo' $'one\n'; do
+  refuses "$swarm" send 12 "$text"
+  has "line break"
+done
+check [ ! -e "$FAKE_TABS/tab 1/typed" ]
+
+test_case "open refuses a ticket that is still waiting, until its tab is closed"
 open_ticket 07
 open_ticket 12 --after 07
+cp -R .git/swarm "$dir/before"
+open_titled 12 "Another title" --after 07
+check [ "$code" -ne 0 ]
+has "ticket 12 still has its tab"
+ok diff -r "$dir/before" .git/swarm
+touch "$FAKE_TABS/broken"
 open_ticket 12 --after 07
+check [ "$code" -ne 0 ]
+has "can't check"
+rm "$FAKE_TABS/broken"
+ok diff -r "$dir/before" .git/swarm
+check [ ! -e "$FAKE_TABS/tab 3" ]
+ok "$swarm" close 12
+open_titled 12 "Another title" --after 07
+check [ "$code" -eq 0 ]
 ok "$swarm" send 12 hello
 check [ -e "$FAKE_TABS/tab 3/typed" ]
+run cat .git/swarm/12.record
+has "12-another-title"
+lacks "12-title-12"
 
-test_case "forget deletes done marks and prompts, but a ticket in review keeps its tab"
-open_ticket 07
+test_case "open refuses a ticket whose worktree is left, also under another title and branch"
 open_ticket 12
-wait_for 07 "Prompt of 07"
 wait_for 12 "Prompt of 12"
-merge_ticket 07
-"$swarm" done 07 >/dev/null
+"$swarm" close 12
+git update-ref refs/swarm/done/12 main
+cp -R .git/swarm "$dir/before"
+open_titled 12 "Another title" --branch feat/other
+check [ "$code" -ne 0 ]
+has "ticket 12 still has .claude/worktrees/12-title-12"
+ok diff -r "$dir/before" .git/swarm
+ok git rev-parse --verify refs/swarm/done/12
+
+for after in "" 07; do
+  test_case "a tab that opens although open failed does nothing (blockers: '$after')"
+  git update-ref refs/swarm/done/07 main
+  mkdir .git/swarm
+  touch .git/swarm/07.md "$FAKE_TABS/open-late"
+  open_ticket 12 --after "$after"
+  check [ "$code" -eq 7 ]
+  has "timed out"
+  check [ ! -e .git/swarm/12.md ]
+  check [ ! -e .git/swarm/12.record ]
+  /bin/sleep 0.5
+  run cat "$FAKE_TABS/tab 1/output"
+  has "ticket 12 isn't open"
+  lacks "claude in"
+  check [ ! -e .claude/worktrees ]
+  run git branch --list "feat/*"
+  equals ""
+  rm "$FAKE_TABS/open-late"
+  open_ticket 12 --after "$after"
+  wait_for 12 "Prompt of 12"
+done
+
+for file in md record; do
+  test_case "a waiting tab stops if its $file file is gone when the blocker is done"
+  open_ticket 07
+  open_ticket 12 --after 07
+  wait_for 12 "waiting for ticket 07"
+  rm ".git/swarm/12.$file"
+  git update-ref refs/swarm/done/07 main
+  for ((i = 0; i < 50; i++)); do
+    run cat "$FAKE_TABS/tab 2/output"
+    [[ $out != *"isn't open"* ]] || break
+    /bin/sleep 0.1
+  done
+  has "ticket 12 isn't open"
+  lacks "claude in"
+  run git branch --list feat/12
+  equals ""
+done
+
+test_case "forget refuses while a tab or worktree is left, and names the tickets"
+open_ticket 07
+open_ticket 12 --after 07
+open_ticket 13
+wait_for 07 "Prompt of 07"
+wait_for 13 "Prompt of 13"
+"$swarm" close 13
+git worktree remove .claude/worktrees/13-title-13
+"$swarm" close 07
+git update-ref refs/swarm/done/13 main
+cp -R .git/swarm "$dir/before"
+refuses "$swarm" forget
+has "ticket 07 still has .claude/worktrees/07-title-07"
+has "ticket 12 still has its tab"
+lacks "13"
+git worktree remove .claude/worktrees/07-title-07
+"$swarm" close 12
+touch "$FAKE_TABS/broken"
+refuses "$swarm" forget
+has "can't check"
+ok diff -r "$dir/before" .git/swarm
+ok git rev-parse --verify refs/swarm/done/13
+rm "$FAKE_TABS/broken"
 ok "$swarm" forget
 run git for-each-ref refs/swarm
 equals ""
-ok "$swarm" read 12
-has "Prompt of 12"
-open_ticket 13 --after 07
-has "blocker 07 isn't in this swarm"
+check [ ! -e .git/swarm ]
 ok "$swarm" forget
+
+test_case "open and forget with a record from an older version, with only a tab"
+mkdir .git/swarm
+"$SWARM_DRIVER" open "swarm 12" "$repo" -- /bin/sleep 60 >/dev/null
+echo "tab=tab 1" >.git/swarm/12.record
+echo "prompt" >.git/swarm/12.md
+open_ticket 12
+has "ticket 12 still has its tab"
+refuses "$swarm" forget
+has "ticket 12 still has its tab"
+"$swarm" close 12
+open_ticket 12
+check [ "$code" -eq 0 ]
+wait_for 12 "Prompt of 12"
+"$swarm" close 12
+git worktree remove .claude/worktrees/12-title-12
+echo "tab=tab 1" >.git/swarm/12.record
+ok "$swarm" forget
+check [ ! -e .git/swarm ]
 
 # --- drivers/rex.sh
 
