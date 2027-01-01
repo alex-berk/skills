@@ -3,8 +3,13 @@
 #   open --id ID --title TITLE --branch BRANCH [--after ID,ID] < prompt
 #   done ID     mark a merged ticket as done, which starts the ones waiting for it
 #   list        show the swarm's worktrees, done marks, tabs, programs and containers
-#   forget      delete all done marks
+#   read ID     print the recent text of the ticket's tab
+#   send ID TEXT  type the text into the ticket's tab and press Return
+#   close ID    close the ticket's tab, which ends its agent's session
+#   forget      delete all done marks and prompts. The records of the tabs stay.
 # A done mark is a local git ref, refs/swarm/done/ID. Git doesn't push it.
+# A ticket's record is .git/swarm/ID.record. It holds the ID of its tab.
+# The tabs are controlled by drivers/rex.sh, or by the script whose full path is in SWARM_DRIVER.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -14,6 +19,7 @@ git_dir=$(git rev-parse --path-format=absolute --git-common-dir) || fail "not in
 repo=$(dirname "$git_dir")
 state=$git_dir/swarm
 worktrees=$repo/.claude/worktrees
+driver=${SWARM_DRIVER:-$here/drivers/rex.sh}
 cd "$repo"
 
 check_id() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || fail "not a usable ticket id: '$1'"; }
@@ -31,7 +37,7 @@ base_branch() {
 }
 
 open_tab() {
-  local id="" title="" branch="" after="" base blocker
+  local id="" title="" branch="" after="" base blocker tab
   while [ $# -gt 0 ]; do
     [ $# -ge 2 ] || fail "$1 needs a value"
     case $1 in
@@ -74,8 +80,16 @@ TEXT
     cat
   } >"$state/$id.md"
 
-  rex window new "swarm $id $title" -c "$repo" --focus=false --keep-open --json -- \
-    "$here/swarm.sh" start "$id" "$branch" "$base" "$after"
+  tab=$("$driver" open "swarm $id $title" "$repo" -- "$here/swarm.sh" start "$id" "$branch" "$base" "$after")
+  echo "tab=$tab" >"$state/$id.record"
+  echo "Ticket $id is open in its own tab."
+}
+
+# The tab ID in a ticket's record.
+tab_of() {
+  check_id "$1"
+  [ -e "$state/$1.record" ] || fail "ticket $1 has no recorded tab"
+  sed -n 's/^tab=//p' "$state/$1.record"
 }
 
 # Runs inside the ticket's tab.
@@ -111,21 +125,22 @@ list() {
   echo "Done:"
   git for-each-ref --format='  %(refname:lstrip=3) %(objectname:short)' refs/swarm/done
   echo "Tabs:"
-  tabs || echo "  tabs not checked: rex failed"
+  tabs || echo "  tabs not checked: the driver failed"
   echo "Programs running in a worktree (pid, port, command, folder):"
   programs
   echo "Containers started from a worktree:"
   containers
 }
 
-# Swarm tabs in every Rex session, each with its session's name.
+# The recorded tickets whose tab is still open.
 tabs() {
-  local sessions session windows
-  sessions=$(rex session ls -q) || return 1
-  for session in $sessions; do
-    windows=$(rex window ls -s "$session" --json) || return 1
-    jq -r '(.label // .session_id) as $session | .windows[]? | select((.label // "") | startswith("swarm ")) |
-      "  \(.label)  \(.window_id)  in session \($session)"' <<<"$windows" || return 1
+  local open_tabs record id tab
+  open_tabs=$("$driver" list) || return 1
+  for record in "$state"/*.record; do
+    [ -e "$record" ] || continue
+    id=$(basename "$record" .record)
+    tab=$(tab_of "$id")
+    if grep -qxF -- "$tab" <<<"$open_tabs"; then echo "  $id  $tab"; fi
   done
 }
 
@@ -151,7 +166,7 @@ containers() {
 
 forget() {
   git for-each-ref --format='delete %(refname)' refs/swarm/done | git update-ref --stdin
-  rm -rf "$state"
+  rm -f "$state"/*.md
 }
 
 command=${1:-}
@@ -161,6 +176,9 @@ case $command in
   start) start "$@" ;;
   done) [ $# -eq 1 ] || fail "usage: swarm.sh done ID"; mark_done "$1" ;;
   list) list ;;
+  read) [ $# -eq 1 ] || fail "usage: swarm.sh read ID"; tab=$(tab_of "$1"); "$driver" read "$tab" ;;
+  send) [ $# -eq 2 ] || fail "usage: swarm.sh send ID TEXT"; tab=$(tab_of "$1"); "$driver" send "$tab" "$2" ;;
+  close) [ $# -eq 1 ] || fail "usage: swarm.sh close ID"; tab=$(tab_of "$1"); "$driver" close "$tab" ;;
   forget) forget ;;
-  *) sed -n '2,7p' "${BASH_SOURCE[0]}"; exit 1 ;;
+  *) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 1 ;;
 esac

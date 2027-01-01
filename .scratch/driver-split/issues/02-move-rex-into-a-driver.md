@@ -1,6 +1,6 @@
 # Move the Rex commands into a driver
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: 01
 
