@@ -16,7 +16,8 @@ user has to find it in the agent's tab.
 - **New command `swarm.sh ask ID`:** sets a question mark for the ticket, the git ref `refs/swarm/question/ID`. An agent
   runs it whenever it stops to ask the user something before or after approval. `agent.md` says so. The normal hand-over
   for review isn't a question.
-- **The wait in `SKILL.md`** ends when the ticket has a done mark or a question mark.
+- **New command `swarm.sh wait ID`:** ends when the ticket has a done mark or a question mark, and prints `done` or
+  `question`. It checks every 15 seconds. `SKILL.md` runs it in the background instead of its own `until` loop.
 - **On a question mark,** the main window reads the tab, shows the user the question and the ticket ID, deletes the mark
   and starts a new wait. It passes the answer on with `swarm.sh send`, or the user answers in the agent's tab. It never
   answers by itself.
@@ -39,6 +40,7 @@ With the fake driver:
 
 - `ask 12` sets the mark, and a ticket waiting for 12 doesn't start.
 - `done 12`, opening 12 again, and `forget` each delete it.
+- `wait 12` ends with `question` after `ask 12`, with `done` after `done 12`, and with `done` if both marks exist.
 - `ask` for a ticket without a record fails with a clear message.
 
 In real Rex, in a throwaway GitHub repo that allows no merge method the agent was told to use:
