@@ -25,3 +25,4 @@ claude plugin update alex-berk@alex-berk
 ## Add a skill
 
 Put it in `skills/<name>/SKILL.md`. To try it before pushing, run `claude --plugin-dir .` in this folder.
+

@@ -34,3 +34,4 @@ On temporary pull requests, or temporary commits on the ticket's own one. Remove
 - A script changed: it runs. The same with a script and a ticket together.
 - A script changed in the first commit and only a ticket in the second: it still runs.
 - A new file of another kind, such as `skills/x/config.json`: it runs.
+
