@@ -27,15 +27,15 @@ Format every round like so:
 
 ❓ **Q2** - **<question title>**: <question body>
 
-🅰️ **A** (recommended): <what happens>
+**A** - <option> (recommended): <what happens>
   - Upside: <one short line>
   - Downside: <one short line>
 
-🅱️ **B**: <what happens>
+**B** - <option>: <what happens>
   - Upside: <one short line>
   - Downside: <one short line>
 
-©️ **C**: <what happens>
+**C** - <option>: <what happens>
   - Upside: <one short line>
   - Downside: <one short line>
 ```
