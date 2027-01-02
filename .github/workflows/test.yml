@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      docs_only: ${{ steps.compare.outputs.docs_only }}
+      skip_tests: ${{ steps.compare.outputs.skip_tests }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,16 +26,17 @@ jobs:
         env:
           # A pull request is checked out as its merge into the base, so HEAD^1 is the base.
           BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        # Only swarm-tickets has scripts and tests. When another skill gets some, add its folder here.
         # Prints the files that need the tests. If git fails, the tests run.
         run: |
-          if git diff --exit-code --name-only "$BASE" HEAD -- . ':!*.md' ':!.scratch/'; then
-            echo "docs_only=true" >>"$GITHUB_OUTPUT"
+          if git diff --exit-code --name-only "$BASE" HEAD -- skills/swarm-tickets .github/workflows/test.yml ':!*.md'; then
+            echo "skip_tests=true" >>"$GITHUB_OUTPUT"
           fi
 
   test:
     name: Tests and shellcheck
     needs: changes
-    if: always() && needs.changes.outputs.docs_only != 'true' # always(): also run if the job above failed
+    if: always() && needs.changes.outputs.skip_tests != 'true' # always(): also run if the job above failed
     runs-on: macos-15 # the scripts are used on macOS, with its bash 3.2 and osascript
     timeout-minutes: 10
     steps:
