@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests swarm.sh with a fake driver, and drivers/rex.sh with a fake rex. Needs git and jq, but not Rex.
+# Tests swarm.sh and rex-check.sh with a fake driver, and drivers/rex.sh with a fake rex. Needs git and jq, but not Rex.
 #   skills/swarm-tickets/tests/test.sh
 # Everything happens in throwaway folders. Prints each failure, and exits 1 if there was one.
 set -uo pipefail
@@ -651,6 +651,108 @@ open_ticket 12
 check [ "$code" -eq 0 ]
 ok "$swarm" read 12
 equals "text of block:b1"
+
+# --- rex-check.sh
+
+# check_case NAME: a test case inside a repo made by rex-check.sh setup
+check_case() {
+  test_case "$1"
+  git config --global user.name >/dev/null || export GIT_AUTHOR_NAME=test GIT_COMMITTER_NAME=test
+  git config --global user.email >/dev/null || export GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_EMAIL=t@example.com
+  repo="$dir/a check"
+  ok "$tests/rex-check.sh" setup "$repo"
+  cd "$repo" || exit 1
+}
+
+check_case "rex-check setup creates a clean repo whose tests pass, and refuses a folder that exists"
+has "/alex-berk:swarm-tickets 01 02 03"
+ok ./test.sh
+run git status --porcelain
+equals ""
+run ls tickets
+equals "01-subtract.md
+02-multiply.md
+03-subtract-three.md"
+refuses "$tests/rex-check.sh" setup "$repo"
+run git log --oneline
+check [ "$(wc -l <<<"$out")" -eq 1 ]
+
+check_case "rex-check verify names everything that a swarm leaves, and passes after teardown"
+open_ticket 01
+wait_for 01 "Prompt of 01"
+run_in .claude/worktrees/01-title-01
+"$swarm" "done" 01 >/dev/null
+/bin/sleep 0.5
+refuses "$tests/rex-check.sh" verify "$repo"
+has "Left over: tabs
+  01  tab 1"
+has "$repo/.claude/worktrees/01-title-01 "
+has "Left over: branches
+  feat/01"
+has "Left over: done marks
+  01"
+has "  .git/swarm/01.record"
+has "/bin/sleep 60  $repo/.claude/worktrees/01-title-01"
+touch "$FAKE_TABS/broken"
+refuses "$tests/rex-check.sh" verify "$repo"
+has "Not checked: tabs"
+rm "$FAKE_TABS/broken"
+"$swarm" close 01
+git worktree remove .claude/worktrees/01-title-01
+git branch -q -d feat/01
+"$swarm" forget
+refuses "$tests/rex-check.sh" verify "$repo"
+has "Left over: programs" # found although its worktree and record are gone
+lacks "Left over: tabs"
+lacks "Left over: worktrees"
+lacks "Left over: branches"
+lacks "Left over: done marks"
+lacks ".git/swarm"
+kill "${programs[${#programs[@]}-1]}"
+/bin/sleep 0.5
+ok "$tests/rex-check.sh" verify "$repo"
+has "Nothing is left over."
+
+check_case "rex-check verify fails when one thing is left"
+git branch left
+refuses "$tests/rex-check.sh" verify "$repo"
+has "  left"
+git branch -q -D left
+git update-ref refs/swarm/done/01 HEAD
+refuses "$tests/rex-check.sh" verify "$repo"
+has "Left over: done marks"
+git update-ref -d refs/swarm/done/01
+git worktree add -q --detach .claude/worktrees/01-x
+refuses "$tests/rex-check.sh" verify "$repo"
+has "Left over: worktrees"
+git worktree remove .claude/worktrees/01-x
+mkdir .git/swarm
+refuses "$tests/rex-check.sh" verify "$repo"
+has "  .git/swarm"
+rmdir .git/swarm
+echo 'exit 1' >tests/broken.sh
+refuses "$tests/rex-check.sh" verify "$repo"
+has "The repo's tests fail"
+rm tests/broken.sh
+ok "$tests/rex-check.sh" verify "$repo"
+
+check_case "rex-check verify names containers from a worktree"
+mkdir "$dir/bin"
+cat >"$dir/bin/docker" <<'DOCKER'
+#!/bin/bash
+[ "$1" = info ] && exit
+w=$PWD/.claude/worktrees
+printf 'compose\tUp\t%s\t\n' "$w/01-x"
+printf 'mounted\tUp\t\t%s\n' "volume,/host_mnt$w/02-x"
+printf 'foreign\tUp\t%s\t%s\n' /elsewhere/.claude/worktrees/01-x "$PWD"
+DOCKER
+chmod +x "$dir/bin/docker"
+PATH=$dir/bin:$path
+refuses "$tests/rex-check.sh" verify "$repo"
+has "Left over: containers
+  compose  Up
+  mounted  Up"
+lacks "foreign"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed"

@@ -1,6 +1,6 @@
 # Script the setup and the final check of a real Rex run
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: nothing
 
