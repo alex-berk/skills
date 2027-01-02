@@ -255,10 +255,10 @@ wait_for 12 "waiting for ticket 07"
 check [ ! -e .claude/worktrees/12-title-12 ]
 wait_for 07 "Prompt of 07"
 git -C .claude/worktrees/07-title-07 commit -q --allow-empty -m work
-refuses "$swarm" done 07
+refuses "$swarm" "done" 07
 has "isn't merged into main yet"
 merge_ticket 07
-ok "$swarm" done 07
+ok "$swarm" "done" 07
 has "Ticket 07 is done"
 wait_for 12 "Prompt of 12"
 
@@ -268,7 +268,7 @@ open_ticket 12
 wait_for 07 "Prompt of 07"
 wait_for 12 "Prompt of 12"
 merge_ticket 07
-"$swarm" done 07 >/dev/null
+"$swarm" "done" 07 >/dev/null
 "$SWARM_DRIVER" open "99 of another repo" "$repo" -- true >/dev/null
 ok "$swarm" list
 has "$repo/.claude/worktrees/12-title-12 "
@@ -340,7 +340,7 @@ echo "prompt" >.git/swarm/12.md
 git worktree add -q -b old .claude/worktrees/swarm-12
 ok "$swarm" list
 has "12  worktree not recorded"
-refuses "$swarm" done 12
+refuses "$swarm" "done" 12
 has "git update-ref refs/swarm/done/12 main"
 refuses "$swarm" read 12
 has "no tab 'old tab'"
@@ -385,6 +385,7 @@ has "usage: "
 
 test_case "prepare makes the worktree, and launch runs claude in it"
 # This driver's tab runs nothing, so the steps can be run by hand.
+# shellcheck disable=SC2016 # the driver expands these when it runs
 printf '#!/bin/bash\necho "$@" >"$FAKE_TABS/args"\necho "tab 1"\n' >"$dir/driver"
 chmod +x "$dir/driver"
 SWARM_DRIVER=$dir/driver
