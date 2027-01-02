@@ -1,6 +1,7 @@
 name: Test
 
-# No path filter: a required check that is skipped blocks the merge.
+# No `paths` filter here: the check would never report, and would block the merge once it is required.
+# A job skipped by its `if` counts as passed.
 on:
   pull_request:
   push:
@@ -10,7 +11,29 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.compare.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Look for changes that need the tests
+        id: compare
+        env:
+          # A pull request is checked out as its merge into the base, so HEAD^1 is the base.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+        # Prints the files that need the tests. If git fails, the tests run.
+        run: |
+          if git diff --exit-code --name-only "$BASE" HEAD -- . ':!*.md' ':!.scratch/'; then
+            echo "docs_only=true" >>"$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: changes
+    if: always() && needs.changes.outputs.docs_only != 'true' # always(): also run if the job above failed
     runs-on: macos-15 # the scripts are used on macOS, with its bash 3.2 and osascript
     timeout-minutes: 10
     steps:
