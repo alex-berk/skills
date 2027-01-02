@@ -75,6 +75,7 @@ has_non_ascii() { [ -n "$(printf %s "$1" | LC_ALL=C tr -d '\000-\177')" ]; }
 
 # Fails without macOS's osascript, and when letters are left that it can't write in English ones.
 transliterate() {
+  # shellcheck disable=SC2016 # $ is JavaScript's here, so the shell must not expand it
   osascript -l JavaScript -e 'function run(argv) {
     const text = $(argv[0]).stringByApplyingTransformReverse("Any-Latin; Latin-ASCII; Lower", false).js
     if (/[^\x00-\x7f]/u.test(text.replace(/\P{L}/gu, ""))) throw new Error("letters are left over")
@@ -93,6 +94,7 @@ worktree_path() {
   else
     latin=$title
   fi
+  # shellcheck disable=SC2018,SC2019 # only English letters are wanted here
   latin=$(printf %s "$latin" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -cs 'a-z0-9' '-' | sed 's/^-//; s/-$//')
   echo "$worktrees/$id${latin:+-$latin}"
 }

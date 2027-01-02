@@ -1,6 +1,6 @@
 # Run the tests on every pull request
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: nothing
 
