@@ -341,3 +341,4 @@ case $command in
   forget) forget ;;
   *) sed -n '2,18p' "$here/swarm.sh"; exit 1 ;;
 esac
+# tmp
