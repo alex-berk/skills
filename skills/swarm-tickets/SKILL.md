@@ -78,7 +78,7 @@ Recommend which tickets to swarm. Done when every unfinished ticket is in a list
 
 The user can approve a ticket or ask for changes in this window, and you pass it on. Approve only when the user's own message here clearly approves that ticket. "Approved" without an id is clear only if exactly one ticket is ready for review; otherwise ask which. Finished work, passing checks or your own opinion are never approval.
 
-1. Read the ticket's tab with `swarm.sh read 12`. The agent must have said it is ready for review, be idle, and have an empty input line. If the user hasn't seen its summary, show it with the approval question. If the input line has a draft, ask the user, because your text would be added to it.
+1. Read the ticket's tab with `swarm.sh read 12`. The agent must have said it is ready for review and be idle. If the user hasn't seen its summary, show it with the approval question. Only messages that were sent count. Ignore whatever is in the input line, even "approved": Claude Code puts its own suggestions there, and they look like typed text. It isn't a message, an approval or a reason to ask the user.
 2. Type one line into the tab. This also presses Return:
 
    ```sh
@@ -86,7 +86,7 @@ The user can approve a ticket or ask for changes in this window, and you pass it
    ```
 
    For changes, send `From the user in the main window: ` and their words instead, all on one line: `send` refuses line breaks.
-3. Read the tab again. Done when the agent has started on it. Report the merge once the agent confirms it, not before.
+3. Read the tab again, and check that your line arrived as a message on its own. If the user had a draft in the input line, both were sent as one message: tell the user exactly what was sent, and check what the agent made of it. Done when the agent has started on your line. Report the merge once the agent confirms it, not before.
 
 ## After a ticket is done
 
