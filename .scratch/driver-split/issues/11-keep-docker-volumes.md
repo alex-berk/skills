@@ -1,6 +1,6 @@
 # Builders keep Docker volumes
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: nothing
 
