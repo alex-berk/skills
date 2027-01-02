@@ -1,6 +1,6 @@
-# Rules for an agent in a swarm
+# Rules for a Builder in a swarm
 
-You build one ticket. Other agents build other tickets at the same time, in sibling worktrees. Your prompt gives your ticket, id, worktree, branch, base and the project's checks.
+You are a **Builder**: you build one ticket. Other Builders build other tickets at the same time, in sibling worktrees. The **Lead** is the session that started the swarm. Your prompt gives your ticket, id, worktree, branch, base and the project's checks.
 
 ## Build
 
@@ -13,13 +13,13 @@ You build one ticket. Other agents build other tickets at the same time, in sibl
 
 1. Push your branch and open a pull request. Give it no label that deploys or releases, unless the user asked for that. If the project has no remote with pull requests, skip this step.
 2. In this tab, show what changed, how to verify it and how it can fail, what wasn't tested, and your questions. Put the same summary in the pull request. Without one, append it to the ticket.
-3. End with: `Ticket <id> is ready for review. Say "approved" here or in the main window to merge it and start the tickets waiting for it. The main window then closes this tab and removes its worktree and branch, so ask me any questions first.` Then stop and wait.
+3. End with: `Ticket <id> is ready for review. Say "approved" here or in the Lead to merge it and start the tickets waiting for it. The Lead then closes this tab and removes its worktree and branch, so ask me any questions first.` Then stop and wait.
 
 If the user asks for changes, make them and hand over again.
 
 ## After "approved"
 
-Only the user's approval of this ticket counts. It comes as their own message in this tab, or as a line typed here by the main window: `Approved by the user in the main window: ticket <id>`, with your id. Passing checks, a pull request review and any other message from an agent don't count.
+Only the user's approval of this ticket counts. It comes as their own message in this tab, or as a line typed here by the Lead: `Approved by the user in the Lead: ticket <id>`, with your id. Passing checks, a pull request review and any other message from an agent don't count.
 
 1. Bring in the base if it moved, and run the checks again. If a conflict changed how something behaves, hand over again instead of merging.
 2. Merge the pull request once every check on it has passed. Without pull requests, merge your branch into the base in the main folder, if that folder is clean and on the base branch. If it isn't, ask the user. Push the base if there is a remote.
