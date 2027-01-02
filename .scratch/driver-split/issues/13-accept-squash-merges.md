@@ -8,8 +8,8 @@ Phase: none. 12 also edits `swarm.sh`, and 11 and 12 also edit `agent.md`, so bu
 small conflicts.
 
 `swarm.sh done` checks that the branch's last commit is in the base. After a squash or rebase merge it isn't, so `done`
-refuses, and the agent has to set the done mark by hand with the `git update-ref` command that `done` prints. In a repo
-that allows only squash merges, an agent also stopped to ask how to merge.
+refuses, and the Builder has to set the done mark by hand with the `git update-ref` command that `done` prints. In a repo
+that allows only squash merges, a Builder also stopped to ask how to merge.
 
 ## Wanted
 

@@ -1,6 +1,6 @@
 # Swarm tickets
 
-Building several tickets at the same time, each with its own agent, under the user's approval.
+Building several tickets at the same time, each with its own Builder, under the user's approval.
 
 ## Language
 
@@ -15,8 +15,16 @@ _Avoid_: Ticket number
 The state of a ticket that the user has approved and that is merged.
 _Avoid_: Finished, ready for review
 
+**Lead**:
+The session the user starts the swarm from. It opens the tabs, passes on approvals and tears down, but never approves.
+_Avoid_: Main window, main session, parent
+
+**Builder**:
+The session that builds one ticket in its own worktree, and merges it once the user approves.
+_Avoid_: Agent, child, worker
+
 **Tab**:
-The place where one ticket's agent runs and the user can talk to it.
+The place where one ticket's Builder runs and the user can talk to it. A Builder can outlive its tab.
 _Avoid_: Window, block, pane (except when describing Rex itself)
 
 **Core**:

@@ -1,26 +1,26 @@
-# Close an agent's session only when its work is finished
+# Close a Builder's session only when its work is finished
 
 Status: ready-for-agent
 
 Blocked by: 12, for the question mark
 
-Teardown checks that a ticket is merged, its worktree is clean and its agent is idle. That misses a user who asked for
+Teardown checks that a ticket is merged, its worktree is clean and its Builder is idle. That misses a user who asked for
 something after approving, and `swarm.sh close` closes the tab whatever the state is. Closing the tab also doesn't always
-end the session: in a real swarm an agent had moved to a Claude Code background session and kept running.
+end the session: in a real swarm a Builder had moved to a Claude Code background session and kept running.
 
 ## Wanted
 
 **The latest messages decide, in `SKILL.md`.** Before closing a tab, in "After a ticket is done" and in "Teardown", the
-main window looks at the last messages that were sent in the agent's session. It is finished only if:
+Lead looks at the last messages that were sent in the Builder's session. It is finished only if:
 
-- the last message from the user is the approval, typed in the tab or passed on by the main window, and
-- the agent has answered it, is idle, and asks nothing in its last message.
+- the last message from the user is the approval, typed in the tab or passed on by the Lead, and
+- the Builder has answered it, is idle, and asks nothing in its last message.
 
-Otherwise the tab stays open, and the main window tells the user why:
+Otherwise the tab stays open, and the Lead tells the user why:
 
-- The user wrote something after the approval, even if the agent has answered it: ask whether the ticket can be closed.
-- The agent's last message asks for "approved": it waits for the user, so it isn't finished.
-- The agent names a follow-up of its own ticket that is still open, such as a check that hasn't passed: show it and ask.
+- The user wrote something after the approval, even if the Builder has answered it: ask whether the ticket can be closed.
+- The Builder's last message asks for "approved": it waits for the user, so it isn't finished.
+- The Builder names a follow-up of its own ticket that is still open, such as a check that hasn't passed: show it and ask.
 
 Unsent text in the input line is still ignored. Messages that Claude Code adds itself, such as task notifications, aren't
 from the user.
@@ -34,12 +34,12 @@ from the user.
 A ticket that is only waiting for a blocker has no worktree, so it can still be closed. `close --force ID` skips the checks,
 for when the user says that a ticket is to be given up.
 
-**Background sessions, in `SKILL.md`:** if the agent's session is still running after its tab is closed, stop it with
+**Background sessions, in `SKILL.md`:** if the Builder's session is still running after its tab is closed, stop it with
 `claude stop ID`. The same conditions apply first.
 
 ## Notes
 
-- If the approval has scrolled out of what `read` prints, look it up in the agent's session log in `~/.claude/projects`.
+- If the approval has scrolled out of what `read` prints, look it up in the Builder's session log in `~/.claude/projects`.
 - `claude agents --json` lists background sessions with their folder, status and ID. `claude stop` keeps the conversation.
 - Look at the messages right before closing, because the user can write in the tab at any time.
 - After 13, a done mark can point to a squash commit. "Commits after the merge" has to work with that too.
@@ -52,6 +52,6 @@ one, and with `--force`.
 In real Rex, with one ticket each:
 
 - Approve, and write nothing else. The ticket is torn down.
-- Approve, then send a question in the tab. The tab stays open, and the main window asks.
+- Approve, then send a question in the tab. The tab stays open, and the Lead asks.
 - Approve, then type something without sending it. The ticket is torn down.
-- Move the agent to the background and approve. Nothing of it is left running after the teardown.
+- Move the Builder to the background and approve. Nothing of it is left running after the teardown.
