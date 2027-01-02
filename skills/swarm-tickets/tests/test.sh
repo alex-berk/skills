@@ -10,6 +10,7 @@ rex_driver=$tests/../drivers/rex.sh
 tmp=$(cd "$(mktemp -d)" && pwd -P)
 export FAKE_TABS
 failures=0
+cases=0
 programs=()
 
 cleanup() {
@@ -55,6 +56,7 @@ PATH=$path
 
 test_case() {
   name=$1
+  cases=$((cases + 1))
   PATH=$path
   dir=$(mktemp -d "$tmp/XXXXXX")
   repo=$dir/repo
@@ -654,4 +656,4 @@ if [ "$failures" -gt 0 ]; then
   echo "$failures failed"
   exit 1
 fi
-echo "All passed"
+echo "All passed: $cases test cases"
