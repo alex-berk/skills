@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   changes:
-    name: Check if tests are needed
+    name: needed-tests-check
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -33,6 +33,7 @@ jobs:
           fi
 
   test:
+    name: Tests and shellcheck
     needs: changes
     if: always() && needs.changes.outputs.docs_only != 'true' # always(): also run if the job above failed
     runs-on: macos-15 # the scripts are used on macOS, with its bash 3.2 and osascript
