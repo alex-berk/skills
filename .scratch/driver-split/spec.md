@@ -44,7 +44,7 @@ The core tests and their fake driver also stay in the repo.
 | `send ID TEXT` | Types the text and presses Return |
 | `close ID` | Closes the tab, which ends the agent’s session |
 
-A driver knows nothing about tickets, blockers or git. The check for a draft in the input line stays in `SKILL.md`, before `send`.
+A driver knows nothing about tickets, blockers or git. `SKILL.md` ignores whatever is in the input line before `send`, and checks afterwards that the line arrived on its own, because a draft in front of it is sent along.
 
 `swarm.sh send` refuses text with line breaks, because a break could submit the first part early. `SKILL.md` puts the user’s words on one line.
 
