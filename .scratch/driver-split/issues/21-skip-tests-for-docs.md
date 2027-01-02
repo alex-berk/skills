@@ -1,6 +1,6 @@
 # Skip the tests when only docs or tickets change
 
-Status: ready-for-agent
+Status: resolved
 
 Blocked by: nothing
 
